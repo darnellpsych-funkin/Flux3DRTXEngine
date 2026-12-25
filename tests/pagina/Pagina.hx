@@ -1,3 +1,4 @@
+import flux3drtx.files.RtxModels;
 import flux3drtx.gl.Gl;
 import flux3drtx.gl.RtxGpu;
 import flux3drtx.model.RtxMaterial;
@@ -6,11 +7,13 @@ import flux3drtx.model.RtxShapes;
 import flux3drtx.model.RtxTexture;
 import flux3drtx.render.RtxQuality;
 import flux3drtx.render.RtxRenderer;
+import flux3drtx.scene.RtxActor;
 import flux3drtx.scene.RtxLight;
 import flux3drtx.scene.RtxModel;
 import flux3drtx.scene.RtxNode;
 import flux3drtx.scene.RtxWorld;
 import flux3drtx.texture.RtxImage;
+import flux3drtx.texture.RtxTextures;
 import haxe.io.Bytes;
 
 /**
@@ -25,6 +28,68 @@ class Pagina
   static var move:Float->Void = function(_) {};
   static var messages:Array<String> = [];
 
+  // El modelo que se va a mostrar, y las imágenes que ya leyó el navegador (los .jpg)
+  static var modelName:String = '';
+  static var modelFiles:Map<String, Bytes> = new Map();
+  static var pictures:Map<String, RtxImage> = new Map();
+  static var actor:RtxActor;
+
+  static function key(data:Bytes):String
+    return data.length + ':' + data.sub(0, Std.int(Math.min(data.length, 600))).toHex();
+
+  static function setModel(name:String, files:Array<{name:String, data:js.lib.ArrayBuffer}>, images:Array<{data:js.lib.ArrayBuffer, width:Int, height:Int, pixels:js.lib.ArrayBuffer}>):Void
+  {
+    modelName = name;
+    for (file in files) modelFiles.set(file.name, Bytes.ofData(file.data));
+    for (image in images) pictures.set(key(Bytes.ofData(image.data)), new RtxImage(image.width, image.height, Bytes.ofData(image.pixels), 'JPG'));
+    scene = '';
+  }
+
+  /**
+   * Un modelo de un archivo, en un piso, del tamaño de una persona.
+   */
+  static function show():Void
+  {
+    actor = RtxModels.read(modelFiles.get(modelName), modelName, modelFiles.get);
+    if (actor == null) throw 'no se leyó $modelName';
+    world.add(actor);
+    put(RtxShapes.floor(30, 30), material(0xB8BCC4, 0.35, 0, checks(0xFFFFFF, 0xC8C8C8, 30)), 0, 0, 0);
+    actor.update(0);
+    world.root.place();
+    var low:Array<Float> = [1e9, 1e9, 1e9];
+    var high:Array<Float> = [-1e9, -1e9, -1e9];
+    for (model in actor.models())
+    {
+      if (model.deform != null) model.deform.update(model.mesh, model.world);
+      var m = model.world;
+      var a = model.mesh;
+      for (i in 0...8)
+      {
+        var x:Float = i & 1 == 0 ? a.minX : a.maxX;
+        var y:Float = i & 2 == 0 ? a.minY : a.maxY;
+        var z:Float = i & 4 == 0 ? a.minZ : a.maxZ;
+        var p:Array<Float> = [m.pointX(x, y, z), m.pointY(x, y, z), m.pointZ(x, y, z)];
+        for (c in 0...3)
+        {
+          low[c] = Math.min(low[c], p[c]);
+          high[c] = Math.max(high[c], p[c]);
+        }
+      }
+    }
+    var size:Float = 2 / Math.max(high[1] - low[1], Math.max(high[0] - low[0], high[2] - low[2]) * 0.8);
+    actor.setScale(size);
+    actor.setPosition(-(low[0] + high[0]) / 2 * size, -low[1] * size + 0.001, -(low[2] + high[2]) / 2 * size);
+    world.camera.setPosition(1.6, 1.7, 3.6);
+    world.camera.fov = 45;
+    world.camera.lookAt(0, 0.9, 0);
+    js.Browser.console.log('$modelName: ${actor.models().length} modelos, animaciones ${actor.names()}, ${[for (animation in actor.animations) Math.round(animation.length * 100) / 100]} s');
+    var last:Float = 0;
+    move = function(time) {
+      actor.update(time - last);
+      last = time;
+    };
+  }
+
   static function main():Void
   {
     canvas = cast js.Browser.document.getElementById('lienzo');
@@ -36,6 +101,8 @@ class Pagina
     RtxGpu.start(gl);
     js.Syntax.code('window.dibujar = {0}', draw);
     js.Syntax.code('window.avisos = {0}', messages);
+    js.Syntax.code('window.modelo = {0}', setModel);
+    RtxTextures.others = function(data) return pictures.get(key(data));
     js.Browser.document.title = 'listo';
   }
 
@@ -55,6 +122,7 @@ class Pagina
         case 'cuarto': room();
         case 'escenario': stage();
         case 'formas': shapes();
+        case 'modelo': show();
         default: throw 'No hay una escena "$name"';
       }
       if (renderer != null) renderer.forget();
@@ -69,6 +137,9 @@ class Pagina
         var value:Dynamic = Reflect.field(options, key);
         if (Reflect.hasField(renderer.quality, key)) Reflect.setField(renderer.quality, key, value);
         else if (key == 'transparent') world.transparent = value;
+        else if (key == 'play') actor.play(value, true, 1, 0);
+        else if (key == 'shape') actor.setShape(value[0], value[1]);
+        else if (key == 'turn') actor.angleY = value;
         else if (key == 'camera') world.camera.setPosition(value[0], value[1], value[2]);
         else if (key == 'aim') world.camera.lookAt(value[0], value[1], value[2]);
       }

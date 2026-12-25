@@ -1,5 +1,6 @@
 package flux3drtx.scene;
 
+import flux3drtx.model.RtxDeform;
 import flux3drtx.model.RtxMaterial;
 import flux3drtx.model.RtxMesh;
 
@@ -10,6 +11,11 @@ class RtxModel extends RtxNode
 {
   public var mesh:Null<RtxMesh>;
   public var material:RtxMaterial;
+
+  /**
+   * Los huesos y las formas que lo mueven, si tiene.
+   */
+  public var deform:Null<RtxDeform> = null;
 
   /**
    * Si hace sombra.

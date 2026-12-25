@@ -115,10 +115,9 @@ class RtxNode
   }
 
   /**
-   * Calcula dónde quedó cada cosa.
+   * Calcula dónde quedó cada cosa (`world`). Se hace solo antes de dibujar.
    */
-  @:allow(flux3drtx)
-  function place(?from:RtxMat4):Void
+  public function place(?from:RtxMat4):Void
   {
     // los ángulos a un giro: primero Z, después X y al final Y
     var a:Float = angleX * Math.PI / 360;

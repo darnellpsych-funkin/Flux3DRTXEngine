@@ -1,4 +1,5 @@
 // Dibuja una escena de prueba en Chrome y la guarda en un PNG.
+// Con MODELO=archivo.glb, la escena "modelo" lo muestra.
 // Uso: node dibujar.js CARPETA_DE_LA_PAGINA SALIDA.png ESCENA CALIDAD [CUADROS] [ANCHO] [ALTO] [TIEMPO] [PASO] [OPCIONES_JSON]
 const fs = require('fs');
 const http = require('http');
@@ -27,7 +28,8 @@ function png(width, height, rgba) {
 (async () => {
   const [folder, out, scene, quality, frames, width, height, time, step, options] = process.argv.slice(2);
   const server = http.createServer((q, r) => {
-    const file = path.join(folder, path.basename(q.url.split('?')[0]) || 'index.html');
+    const name = path.basename(decodeURIComponent(q.url.split('?')[0]));
+    const file = q.url.startsWith('/modelos/') ? path.join(path.dirname(process.env.MODELO), name) : path.join(folder, name || 'index.html');
     if (!fs.existsSync(file)) { r.writeHead(404); return r.end(); }
     r.writeHead(200, { 'content-type': file.endsWith('.js') ? 'text/javascript' : 'text/html' });
     r.end(fs.readFileSync(file));
@@ -43,6 +45,7 @@ function png(width, height, rgba) {
   await page.goto('http://127.0.0.1:' + server.address().port + '/index.html');
   await page.waitForFunction(() => document.title === 'listo', null, { timeout: 60000 });
   const w = +(width || 640), h = +(height || 360);
+  if (process.env.MODELO) await page.evaluate(a => window.cargar(...a), [path.basename(process.env.MODELO), fs.readdirSync(path.dirname(process.env.MODELO))]);
   const r = await page.evaluate(a => window.dibujar(...a), [scene, quality, +(frames || 1), w, h, +(time || 0), +(step || 0), options ? JSON.parse(options) : null]);
   if (r) {
     fs.writeFileSync(out, png(w, h, Buffer.from(r.imagen, 'base64')));

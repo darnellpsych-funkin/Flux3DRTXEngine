@@ -17,6 +17,11 @@ class RtxTextures
   ];
 
   /**
+   * Para los formatos que el motor no lee solo (`.jpg`, `.webp`): recibe el archivo y devuelve la imagen. Con Lime ya está puesto.
+   */
+  public static var others:Null<Bytes->Null<RtxImage>> = null;
+
+  /**
    * @param name El nombre del archivo, si se sabe.
    * @return La imagen, o `null` si no es de un formato conocido o está rota.
    */
@@ -46,6 +51,12 @@ class RtxTextures
         case 0x53504238:
           return PictureFiles.psd(data);
       }
+      if (a == 0x89 && b == 0x50)
+      {
+        var fast:Null<RtxImage> = others == null ? null : others(data);
+        return fast == null ? PngFile.read(data) : fast;
+      }
+      if (others != null && ((a == 0xFF && b == 0xD8) || (a == 0x52 && b == 0x49))) return others(data);
       if (a == 0x42 && b == 0x4D) return PictureFiles.bmp(data);
       if (a == 0x47 && b == 0x49) return PictureFiles.gif(data);
       if (a == 0x23 && b == 0x3F) return PictureFiles.hdr(data);

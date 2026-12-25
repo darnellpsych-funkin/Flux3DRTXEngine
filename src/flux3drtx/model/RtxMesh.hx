@@ -124,6 +124,21 @@ class RtxMesh
   }
 
   /**
+   * Otra igual, que se puede cambiar sin tocar esta.
+   */
+  public function copy():RtxMesh
+  {
+    var other:RtxMesh = new RtxMesh([], []);
+    other.vertexCount = vertexCount;
+    other.indexCount = indexCount;
+    other.indices = indices;
+    other.vertices = Bytes.alloc(vertices.length);
+    other.vertices.blit(0, vertices, 0, vertices.length);
+    other.measure();
+    return other;
+  }
+
+  /**
    * La misma forma, pero con cada triángulo plano, como una piedra tallada o un juego viejo.
    */
   public function faceted():RtxMesh

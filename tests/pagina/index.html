@@ -1,5 +1,33 @@
 <!DOCTYPE html>
 <html lang="es">
 <head><meta charset="utf-8"><title>cargando</title></head>
-<body><canvas id="lienzo" width="16" height="16"></canvas><script src="pagina.js"></script></body>
+<body><canvas id="lienzo" width="16" height="16"></canvas><script src="pagina.js"></script><script>
+// Pide un modelo y los archivos que tiene al lado, y le da al motor las imágenes .jpg ya leídas
+window.cargar = async (nombre, archivos) => {
+  const files = [], images = [];
+  const leer = async bytes => {
+    if (bytes[0] !== 0xFF || bytes[1] !== 0xD8) return;
+    const bitmap = await createImageBitmap(new Blob([bytes]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const lienzo = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+    lienzo.drawImage(bitmap, 0, 0);
+    images.push({ data: bytes.slice().buffer, width: bitmap.width, height: bitmap.height, pixels: lienzo.getImageData(0, 0, bitmap.width, bitmap.height).data.buffer });
+  };
+  for (const archivo of archivos) {
+    const data = await (await fetch('modelos/' + archivo)).arrayBuffer();
+    files.push({ name: archivo, data });
+    const bytes = new Uint8Array(data);
+    await leer(bytes);
+    if (archivo.endsWith('.glb')) {
+      const view = new DataView(data), largo = view.getUint32(12, true);
+      const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + largo)));
+      for (const image of json.images || []) {
+        if (image.bufferView === undefined) continue;
+        const parte = json.bufferViews[image.bufferView], desde = 28 + largo + (parte.byteOffset || 0);
+        await leer(bytes.subarray(desde, desde + parte.byteLength));
+      }
+    }
+  }
+  window.modelo(nombre, files, images);
+};
+</script></body>
 </html>

@@ -231,6 +231,7 @@ class RtxRenderer
     var ez:Float = eye.m[14];
     for (model in every)
     {
+      if (model.deform != null) model.deform.update(model.mesh, model.world);
       RtxRays.worldBox(model, box, 0);
       model.seen = !model.onlyReflected && inView();
       var dx:Float = (box[0] + box[3]) / 2 - ex;
@@ -370,12 +371,14 @@ class RtxRenderer
       lightData[at + 1] = m[13];
       lightData[at + 2] = m[14];
       lightData[at + 3] = light.spot ? 2 : 1;
-      lightData[at + 4] = RtxMaterial.linear(light.red) * light.power;
-      lightData[at + 5] = RtxMaterial.linear(light.green) * light.power;
-      lightData[at + 6] = RtxMaterial.linear(light.blue) * light.power;
-      lightData[at + 7] = light.range;
       var length:Float = Math.sqrt(m[8] * m[8] + m[9] * m[9] + m[10] * m[10]);
       if (length == 0) length = 1;
+      // (si el modelo que la tiene se achica, alumbra más cerca)
+      var power:Float = light.power * length * length;
+      lightData[at + 4] = RtxMaterial.linear(light.red) * power;
+      lightData[at + 5] = RtxMaterial.linear(light.green) * power;
+      lightData[at + 6] = RtxMaterial.linear(light.blue) * power;
+      lightData[at + 7] = light.range * length;
       lightData[at + 8] = -m[8] / length;
       lightData[at + 9] = -m[9] / length;
       lightData[at + 10] = -m[10] / length;
