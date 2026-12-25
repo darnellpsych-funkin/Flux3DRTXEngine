@@ -1,8 +1,9 @@
 #!/bin/bash
-# probar.sh [CARPETA]: prueba los lectores de texturas (hacen falta haxe, node, gcc, python3 con Pillow, numpy y opencv, ImageMagick y astcenc)
+# probar.sh [CARPETA]: prueba los lectores de texturas (hacen falta haxe, node, gcc, python3 con Pillow, numpy y opencv, ImageMagick, astcenc y glslangValidator)
 set -e
 AQUI=$(cd "$(dirname "$0")/.." && pwd); D=${1:-/tmp/flux3drtx-pruebas}; mkdir -p "$D"; cd "$AQUI"
-haxe -cp src --macro "include('flux3drtx')" --no-output -js "$D/x.js"
+haxe -cp src -D flux3drtx_web --macro "include('flux3drtx', true, ['flux3drtx.flixel'])" --no-output -js "$D/x.js"
+python3 -I tests/revisar_shaders.py
 haxe -cp src -cp tests -main PruebaTexturas -js "$D/texturas.js"
 gcc -O1 -w tests/leer_gl.c -o "$D/leer" -ldl
 python3 -I tests/hacer_muestras.py "$D/muestras"
