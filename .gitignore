@@ -1,0 +1,5 @@
+export/
+bin/
+*.n
+.DS_Store
+Thumbs.db
