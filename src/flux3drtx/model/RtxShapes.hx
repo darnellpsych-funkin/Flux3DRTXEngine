@@ -106,6 +106,66 @@ class RtxShapes
   }
 
   /**
+   * Una flecha gruesa que apunta para arriba, como las de las notas.
+   */
+  public static function arrow(width:Float = 1, height:Float = 1, depth:Float = 0.25):RtxMesh
+    return cut([[0, 0.5], [0.5, 0], [0.24, 0], [0.24, -0.5], [-0.24, -0.5], [-0.24, 0], [-0.5, 0]], [0, 6, 1, 2, 5, 4, 2, 4, 3], width, height, depth);
+
+  /**
+   * Una figura plana con grosor.
+   * @param shape Su contorno, para el lado de las agujas del reloj.
+   * @param triangles Cómo se llena, para el lado contrario.
+   */
+  public static function cut(shape:Array<Array<Float>>, triangles:Array<Int>, width:Float, height:Float, depth:Float):RtxMesh
+  {
+    var positions:Array<Float> = [];
+    var normals:Array<Float> = [];
+    var uvs:Array<Float> = [];
+    var indices:Array<Int> = [];
+    function point(p:Array<Float>, front:Bool, nx:Float, ny:Float, nz:Float):Void
+    {
+      positions.push(p[0] * width);
+      positions.push(p[1] * height);
+      positions.push(front ? depth / 2 : -depth / 2);
+      normals.push(nx);
+      normals.push(ny);
+      normals.push(nz);
+      uvs.push(p[0] + 0.5);
+      uvs.push(0.5 - p[1]);
+    }
+    for (side in 0...2)
+    {
+      var start:Int = side * shape.length;
+      for (p in shape) point(p, side == 0, 0, 0, side == 0 ? 1 : -1);
+      var i:Int = 0;
+      while (i < triangles.length)
+      {
+        for (k in (side == 0 ? [0, 1, 2] : [0, 2, 1])) indices.push(start + triangles[i + k]);
+        i += 3;
+      }
+    }
+    for (i in 0...shape.length)
+    {
+      var a:Array<Float> = shape[i];
+      var b:Array<Float> = shape[(i + 1) % shape.length];
+      // para afuera del contorno
+      var nx:Float = -(b[1] - a[1]) * height;
+      var ny:Float = (b[0] - a[0]) * width;
+      var length:Float = Math.sqrt(nx * nx + ny * ny);
+      if (length == 0) continue;
+      nx /= length;
+      ny /= length;
+      var start:Int = Std.int(positions.length / 3);
+      point(a, true, nx, ny, 0);
+      point(a, false, nx, ny, 0);
+      point(b, false, nx, ny, 0);
+      point(b, true, nx, ny, 0);
+      for (k in [0, 2, 1, 0, 3, 2]) indices.push(start + k);
+    }
+    return new RtxMesh(positions, indices, normals, uvs);
+  }
+
+  /**
    * Gira un contorno alrededor del eje Y. De cada punto: a qué distancia del eje está, su altura, y para dónde mira.
    */
   public static function turned(profile:Array<Array<Float>>, sides:Int = 32):RtxMesh

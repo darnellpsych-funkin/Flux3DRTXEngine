@@ -242,7 +242,7 @@ class RtxRays
       while (room < images.length) room *= 2;
       imageTexture = gl.createTexture();
       gl.bindTexture(Gl.TEXTURE_2D_ARRAY, imageTexture);
-      gl.texImage3D(Gl.TEXTURE_2D_ARRAY, 0, Gl.RGBA8, imageSize, imageSize, room, 0, Gl.RGBA, Gl.UNSIGNED_BYTE, #if (js || flux3drtx_web) null #else (0 : lime.utils.DataPointer) #end);
+      gl.texImage3D(Gl.TEXTURE_2D_ARRAY, 0, Gl.RGBA8, imageSize, imageSize, room, 0, Gl.RGBA, Gl.UNSIGNED_BYTE, null);
       gl.texParameteri(Gl.TEXTURE_2D_ARRAY, Gl.TEXTURE_MIN_FILTER, Gl.LINEAR);
       gl.texParameteri(Gl.TEXTURE_2D_ARRAY, Gl.TEXTURE_MAG_FILTER, Gl.LINEAR);
       gl.texParameteri(Gl.TEXTURE_2D_ARRAY, Gl.TEXTURE_WRAP_S, Gl.REPEAT);
@@ -351,29 +351,66 @@ class RtxRays
       var texture:RtxTexture = sprite == null || sprite.material.texture == null ? RtxTexture.white() : sprite.material.texture;
       program.texture('tDibujo$i', unit + 6 + i, texture.texture);
       if (sprite == null) continue;
-      var mesh:RtxMesh = sprite.mesh;
+      var data:Bytes = sprite.mesh.vertices;
       var world:RtxMat4 = sprite.world;
       var at:Int = i * 16;
-      // la esquina de arriba a la izquierda, y los lados
-      var x0:Float = world.pointX(mesh.minX, mesh.maxY, 0);
-      var y0:Float = world.pointY(mesh.minX, mesh.maxY, 0);
-      var z0:Float = world.pointZ(mesh.minX, mesh.maxY, 0);
-      spriteData[at] = x0;
-      spriteData[at + 1] = y0;
-      spriteData[at + 2] = z0;
+      // La esquina donde empieza la imagen, y para dónde van su ancho y su alto (puede estar girada o dada vuelta)
+      var left:Float = 1e9;
+      var top:Float = 1e9;
+      var right:Float = -1e9;
+      var bottom:Float = -1e9;
+      for (k in 0...4)
+      {
+        var u:Float = data.getFloat(k * RtxMesh.STRIDE + 24);
+        var v:Float = data.getFloat(k * RtxMesh.STRIDE + 28);
+        if (u < left) left = u;
+        if (u > right) right = u;
+        if (v < top) top = v;
+        if (v > bottom) bottom = v;
+      }
+      var first:Int = corner(data, left, top);
+      var beside:Int = corner(data, right, top);
+      var below:Int = corner(data, left, bottom);
+      for (k in 0...3)
+      {
+        var from:Float = point(world, data, first, k);
+        spriteData[at + k] = from;
+        spriteData[at + 4 + k] = point(world, data, beside, k) - from;
+        spriteData[at + 8 + k] = point(world, data, below, k) - from;
+      }
       spriteData[at + 3] = sprite.material.flat ? 1 : 0;
-      spriteData[at + 4] = world.pointX(mesh.maxX, mesh.maxY, 0) - x0;
-      spriteData[at + 5] = world.pointY(mesh.maxX, mesh.maxY, 0) - y0;
-      spriteData[at + 6] = world.pointZ(mesh.maxX, mesh.maxY, 0) - z0;
-      spriteData[at + 8] = world.pointX(mesh.minX, mesh.minY, 0) - x0;
-      spriteData[at + 9] = world.pointY(mesh.minX, mesh.minY, 0) - y0;
-      spriteData[at + 10] = world.pointZ(mesh.minX, mesh.minY, 0) - z0;
-      spriteData[at + 12] = sprite.frameX;
-      spriteData[at + 13] = sprite.frameY;
-      spriteData[at + 14] = sprite.frameWidth;
-      spriteData[at + 15] = sprite.frameHeight;
+      spriteData[at + 7] = sprite.material.premultiplied ? 1 : 0;
+      spriteData[at + 12] = left;
+      spriteData[at + 13] = top;
+      spriteData[at + 14] = right - left;
+      spriteData[at + 15] = bottom - top;
     }
     program.list('uDibujo[0]', spriteData);
+  }
+
+  /**
+   * El vértice que tiene ese punto de la imagen.
+   */
+  static function corner(data:Bytes, u:Float, v:Float):Int
+  {
+    var best:Int = 0;
+    var least:Float = 1e30;
+    for (k in 0...4)
+    {
+      var away:Float = Math.abs(data.getFloat(k * RtxMesh.STRIDE + 24) - u) + Math.abs(data.getFloat(k * RtxMesh.STRIDE + 28) - v);
+      if (away < least)
+      {
+        least = away;
+        best = k;
+      }
+    }
+    return best;
+  }
+
+  static function point(world:RtxMat4, data:Bytes, vertex:Int, axis:Int):Float
+  {
+    var at:Int = vertex * RtxMesh.STRIDE;
+    return world.m[axis] * data.getFloat(at) + world.m[4 + axis] * data.getFloat(at + 4) + world.m[8 + axis] * data.getFloat(at + 8) + world.m[12 + axis];
   }
 
   public function dispose():Void

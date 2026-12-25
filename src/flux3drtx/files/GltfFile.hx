@@ -439,7 +439,7 @@ class GltfFile
         deform.shapes.push(maybeApart(numbers(targets[i].POSITION), 3, loose));
         deform.shapeNormals.push(targets[i].NORMAL == null ? null : maybeApart(numbers(targets[i].NORMAL), 3, loose));
         deform.shapeNames.push(names == null || names[i] == null ? '$i' : names[i]);
-        deform.weights.push(weights == null || weights[i] == null ? 0 : weights[i]);
+        deform.weights.push(weights == null || i >= weights.length ? 0 : weights[i]);
       }
       if (bones && data.JOINTS_0 != null && data.WEIGHTS_0 != null)
       {

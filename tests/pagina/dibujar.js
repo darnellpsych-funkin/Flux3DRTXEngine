@@ -37,7 +37,7 @@ function png(width, height, rgba) {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true,
     args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
-      '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-first-run', '--disable-default-apps'],
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-first-run', '--disable-default-apps'],
   });
   const page = await browser.newPage();
   page.on('console', m => { if (!/GPU stall|404/.test(m.text())) console.log('[' + m.type() + '] ' + m.text()); });

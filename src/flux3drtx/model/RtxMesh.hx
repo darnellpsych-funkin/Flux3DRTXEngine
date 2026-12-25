@@ -226,10 +226,12 @@ class RtxMesh
   public function dispose():Void
   {
     if (array == null) return;
-    var gl:GlContext = RtxGpu.gl;
-    gl.deleteVertexArray(array);
-    gl.deleteBuffer(buffer);
-    gl.deleteBuffer(indexBuffer);
+    RtxGpu.apart(function() {
+      var gl:GlContext = RtxGpu.gl;
+      gl.deleteVertexArray(array);
+      gl.deleteBuffer(buffer);
+      gl.deleteBuffer(indexBuffer);
+    });
     array = null;
   }
 }

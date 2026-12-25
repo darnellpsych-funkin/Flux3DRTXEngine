@@ -341,38 +341,6 @@ class Pagina
     return model;
   }
 
-  /**
-   * Una flecha gruesa.
-   */
-  static function arrow():RtxMesh
-  {
-    var shape:Array<Array<Float>> = [[0, 0.5], [0.5, 0], [0.24, 0], [0.24, -0.5], [-0.24, -0.5], [-0.24, 0], [-0.5, 0]];
-    var positions:Array<Float> = [];
-    var indices:Array<Int> = [];
-    var deep:Float = 0.12;
-    for (side in 0...2)
-    {
-      var z:Float = side == 0 ? deep : -deep;
-      var start:Int = Std.int(positions.length / 3);
-      for (p in shape)
-      {
-        positions.push(p[0]);
-        positions.push(p[1]);
-        positions.push(z);
-      }
-      for (t in [[0, 6, 1], [2, 5, 4], [2, 4, 3]]) for (k in (side == 0 ? [0, 1, 2] : [0, 2, 1])) indices.push(start + t[k]);
-    }
-    for (i in 0...shape.length)
-    {
-      var a:Array<Float> = shape[i];
-      var b:Array<Float> = shape[(i + 1) % shape.length];
-      var start:Int = Std.int(positions.length / 3);
-      for (p in [[a[0], a[1], deep], [b[0], b[1], deep], [b[0], b[1], -deep], [a[0], a[1], -deep]]) for (k in 0...3) positions.push(p[k]);
-      for (k in [0, 1, 2, 0, 2, 3]) indices.push(start + k);
-    }
-    return new RtxMesh(positions, indices);
-  }
-
   //
   // Las escenas
   //
@@ -406,7 +374,7 @@ class Pagina
   static function shapes():Void
   {
     put(RtxShapes.floor(30, 30), material(0x8A9099, 0.6, 0, checks(0xFFFFFF, 0xD0D0D0, 30)), 0, 0, 0);
-    var meshes:Array<RtxMesh> = [RtxShapes.box(), RtxShapes.sphere(), RtxShapes.cylinder(), RtxShapes.cone(), RtxShapes.torus(), arrow()];
+    var meshes:Array<RtxMesh> = [RtxShapes.box(), RtxShapes.sphere(), RtxShapes.cylinder(), RtxShapes.cone(), RtxShapes.torus(), RtxShapes.arrow()];
     var colors:Array<Int> = [0xC24B99, 0x00FFFF, 0x12FA05, 0xF9393F, 0xFFB347, 0xA060FF];
     for (i in 0...meshes.length)
     {
@@ -469,7 +437,7 @@ class Pagina
       var neon:RtxMaterial = material(0x101010, 0.4);
       neon.setLight(colors[i], 3);
       neon.flat = true;
-      var model:RtxModel = put(arrow(), neon, (i - 1.5) * 1.5, 4.1, -3.4);
+      var model:RtxModel = put(RtxShapes.arrow(1, 1, 0.24), neon, (i - 1.5) * 1.5, 4.1, -3.4);
       model.angleZ = turns[i];
       arrows.push(model);
       var light:RtxLight = world.add(new RtxLight(colors[i], 5, 8));

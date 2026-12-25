@@ -33,16 +33,7 @@ class RtxModel extends RtxNode
   public var layer:Int = 0;
 
   /**
-   * Qué parte de la imagen usa (para un dibujo que tiene muchos cuadros en la misma imagen): dónde empieza y cuánto mide, de 0 a 1.
-   */
-  public var frameX:Float = 0;
-
-  public var frameY:Float = 0;
-  public var frameWidth:Float = 1;
-  public var frameHeight:Float = 1;
-
-  /**
-   * Un dibujo plano: los rayos lo ven con su transparencia. Puede haber hasta cuatro.
+   * Un dibujo plano, de cuatro vértices: los bordes quedan suaves, y los rayos lo ven con su transparencia. Los rayos ven hasta cuatro.
    */
   public var isSprite:Bool = false;
 

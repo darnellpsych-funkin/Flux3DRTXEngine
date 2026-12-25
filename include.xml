@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project>
+	<!-- Todas las clases van en el juego, para que las encuentren los scripts de los mods -->
+	<haxeflag name="--macro" value="include('flux3drtx')" />
+</project>

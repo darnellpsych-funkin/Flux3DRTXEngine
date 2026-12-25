@@ -10,7 +10,7 @@ uniform int uFinal;
 
 // Los personajes: cuadrados con una imagen
 uniform int uDibujos;
-uniform vec4 uDibujo[16];             // cuatro por cada uno: esquina, eje x, eje y, parte de la imagen
+uniform vec4 uDibujo[16];             // cuatro por cada uno: esquina y si no le importa la luz; eje x y si viene multiplicado; eje y; parte de la imagen
 uniform sampler2D tDibujo0;
 uniform sampler2D tDibujo1;
 uniform sampler2D tDibujo2;
@@ -186,7 +186,7 @@ Punto mirar(Golpe g, vec3 d)
 		p.normal = normalize(cross(uDibujo[i * 4 + 1].xyz, uDibujo[i * 4 + 2].xyz));
 		if (dot(p.normal, d) > 0.0) p.normal = -p.normal;
 		vec4 c = dibujo(i, g.donde);
-		p.color = aLineal(c.rgb / max(c.a, 0.01));
+		p.color = aLineal(uDibujo[i * 4 + 1].w > 0.5 ? c.rgb / max(c.a, 0.01) : c.rgb);
 		p.luz = vec3(0.0);
 		p.metal = 0.0;
 		p.aspereza = 0.9;

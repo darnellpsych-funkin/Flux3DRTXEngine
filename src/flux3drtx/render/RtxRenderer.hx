@@ -27,6 +27,11 @@ class RtxRenderer
   static inline final MAX_LIGHTS:Int = 16;
   static inline final MAX_GLOW:Int = 6;
 
+  /**
+   * Desde qué transparencia un dibujo tapa lo que hay atrás. Lo que tiene menos es el borde, que se mezcla al final.
+   */
+  static inline final SPRITE_CUT:Float = 0.9;
+
   public var quality(default, null):RtxQuality;
 
   /**
@@ -110,6 +115,11 @@ class RtxRenderer
   public function new(quality:RtxQuality)
   {
     this.quality = quality;
+    RtxGpu.apart(prepare);
+  }
+
+  function prepare():Void
+  {
     objectProgram = new RtxProgram('objeto', RtxShaderFiles.get('objeto.vert'), RtxShaderFiles.get('objeto.frag'));
     lightProgram = new RtxProgram('iluminar', RtxShaderFiles.get('pantalla.vert'), RtxShaderFiles.get('iluminar.frag'));
     composeProgram = new RtxProgram('componer', RtxShaderFiles.get('pantalla.vert'), RtxShaderFiles.get('componer.frag'));
@@ -131,7 +141,7 @@ class RtxRenderer
   {
     if (rays != null && (!quality.rays || quality.rayTextures != this.quality.rayTextures))
     {
-      rays.dispose();
+      RtxGpu.apart(rays.dispose);
       rays = null;
     }
     this.quality = quality;
@@ -238,9 +248,9 @@ class RtxRenderer
       var dy:Float = (box[1] + box[4]) / 2 - ey;
       var dz:Float = (box[2] + box[5]) / 2 - ez;
       model.away = dx * dx + dy * dy + dz * dz;
-      if (model.material.blend == NONE) solid.push(model);
-      else
-        glass.push(model);
+      var opaque:Bool = model.material.blend == NONE;
+      if (opaque) solid.push(model);
+      if (!opaque || model.isSprite) glass.push(model); // (el borde de un dibujo es medio transparente)
     }
     solid.sort(function(a, b) return a.away < b.away ? -1 : (a.away > b.away ? 1 : 0));
     glass.sort(function(a, b) return a.layer != b.layer ? a.layer - b.layer : (a.away > b.away ? -1 : (a.away < b.away ? 1 : 0)));
@@ -324,7 +334,7 @@ class RtxRenderer
     sunDirection[1] = Math.sin(high);
     sunDirection[2] = Math.cos(side) * Math.cos(high);
     var needed:Bool = !traced;
-    if (traced) for (model in glass) if (!model.material.flat) needed = true;
+    if (traced) for (model in glass) if (!model.material.flat && !model.isSprite) needed = true;
     hasSunShadow = sun.power > 0 && sun.shadow && quality.shadowSize > 0 && needed && shadowProgram.ok;
     if (!hasSunShadow) return;
     // la cámara del sol mira al medio de la zona con sombras
@@ -430,15 +440,14 @@ class RtxRenderer
   // Los objetos
   //
 
-  function setMaterial(program:RtxProgram, model:RtxModel, full:Bool):Void
+  function setMaterial(program:RtxProgram, model:RtxModel, full:Bool, cut:Float):Void
   {
     var material:RtxMaterial = model.material;
-    program.vec4('uUv', material.repeatX * model.frameWidth, material.repeatY * model.frameHeight, material.offsetX * model.frameWidth + model.frameX,
-      material.offsetY * model.frameHeight + model.frameY);
     if (material == lastMaterial) return;
     lastMaterial = material;
+    program.vec4('uUv', material.repeatX, material.repeatY, material.offsetX, material.offsetY);
     program.texture('tColor', 0, material.texture == null ? RtxTexture.white().texture : material.texture.texture);
-    program.vec4('uMaterial', material.roughness, material.metal, material.alphaCut, material.normalMap == null ? 0 : material.normalStrength);
+    program.vec4('uMaterial', material.roughness, material.metal, cut, material.normalMap == null ? 0 : material.normalStrength);
     program.vec4('uColor', RtxMaterial.linear(material.red), RtxMaterial.linear(material.green), RtxMaterial.linear(material.blue), material.alpha);
     if (!full) return;
     program.float('uMultiplicado', material.premultiplied ? 1 : 0);
@@ -449,7 +458,7 @@ class RtxRenderer
       RtxMaterial.linear(material.lightBlue) * material.light, material.flat ? 1 : 0);
   }
 
-  function drawModel(program:RtxProgram, model:RtxModel, full:Bool):Void
+  function drawModel(program:RtxProgram, model:RtxModel, full:Bool, ?cut:Float):Void
   {
     program.matrix('uModelo', model.world);
     if (full)
@@ -457,7 +466,7 @@ class RtxRenderer
       normalMatrix.normalOf(model.world);
       program.matrix('uNormal', normalMatrix);
     }
-    setMaterial(program, model, full);
+    setMaterial(program, model, full, cut == null ? model.material.alphaCut : cut);
     model.mesh.draw();
   }
 
@@ -522,7 +531,7 @@ class RtxRenderer
     {
       if (!model.seen) continue;
       cull(model, false);
-      drawModel(objectProgram, model, true);
+      drawModel(objectProgram, model, true, model.isSprite ? SPRITE_CUT : null);
       drawn++;
     }
     RtxGpu.gl.frontFace(Gl.CCW);
@@ -558,6 +567,7 @@ class RtxRenderer
     setFog(glassProgram, world.fog);
     glassProgram.vec4('uCorte', 0, 1, 0, -y - 0.01);
     glassProgram.float('uMezcla', 0);
+    glassProgram.float('uBorde', 2);
     lastMaterial = null;
     findPlanes(mirrorMatrix);
     for (model in solid)
@@ -565,7 +575,7 @@ class RtxRenderer
       RtxRays.worldBox(model, box, 0);
       if (box[4] <= y + 0.02 || !inView()) continue;
       cull(model, true);
-      drawModel(glassProgram, model, true);
+      drawModel(glassProgram, model, true, model.isSprite ? SPRITE_CUT : null);
     }
     drawBlended(world, true);
     findPlanes(camera.viewProjection);
@@ -595,7 +605,10 @@ class RtxRenderer
       if (adds) gl.blendFuncSeparate(Gl.SRC_ALPHA, Gl.ONE, Gl.ZERO, Gl.ONE);
       else
         gl.blendFuncSeparate(Gl.SRC_ALPHA, Gl.ONE_MINUS_SRC_ALPHA, Gl.ONE, Gl.ONE_MINUS_SRC_ALPHA);
+      var edge:Bool = model.isSprite && model.material.blend == NONE;
       glassProgram.float('uMezcla', adds ? 2 : 1);
+      glassProgram.float('uBorde', edge ? SPRITE_CUT : 2);
+      lastMaterial = null;
       if (model.material.doubleSided && !model.material.flat)
       {
         // primero lo de atrás y después lo de adelante
@@ -608,9 +621,9 @@ class RtxRenderer
       else
       {
         cull(model, mirrored);
-        drawModel(glassProgram, model, true);
+        drawModel(glassProgram, model, true, edge ? 0 : null);
       }
-      if (!mirrored) drawn++;
+      if (!mirrored && !edge) drawn++;
     }
     gl.frontFace(Gl.CCW);
     RtxGpu.toggle(Gl.BLEND, false);
@@ -911,6 +924,9 @@ class RtxRenderer
   }
 
   public function dispose():Void
+    RtxGpu.apart(clean);
+
+  function clean():Void
   {
     var targets:Array<Null<RtxTarget>> = [mixedDepth, surface, lit, mixed, plain, corners, cornersSmooth, reflection, mirror, shadowMap, ownOutput];
     for (target in targets.concat(glow).concat(traces).concat(joined).concat(filtered)) if (target != null) target.dispose();

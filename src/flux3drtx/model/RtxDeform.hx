@@ -120,7 +120,7 @@ class RtxDeform
   function move(mesh:RtxMesh, skinned:Bool):Void
   {
     var out:Bytes = mesh.vertices;
-    var used:Array<Int> = [for (i in 0...shapes.length) if (weights[i] != null && Math.abs(weights[i]) > 0.0005) i];
+    var used:Array<Int> = [for (i in 0...shapes.length) if (Math.abs(weights[i]) > 0.0005) i];
     var from:Vector<Float> = rest;
     var pal:Vector<Float> = palette;
     for (i in 0...count)

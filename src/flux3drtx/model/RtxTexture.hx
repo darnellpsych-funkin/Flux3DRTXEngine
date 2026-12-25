@@ -73,6 +73,13 @@ class RtxTexture
    */
   public static function from(image:RtxImage, repeat:Bool = true, smooth:Bool = true):RtxTexture
   {
+    var result:RtxTexture = null;
+    RtxGpu.apart(function() result = make(image, repeat, smooth));
+    return result;
+  }
+
+  static function make(image:RtxImage, repeat:Bool, smooth:Bool):RtxTexture
+  {
     var gl:GlContext = RtxGpu.gl;
     var texture:GlTexture = gl.createTexture();
     gl.activeTexture(Gl.TEXTURE0);
@@ -172,7 +179,9 @@ class RtxTexture
     data.set(1, green);
     data.set(2, blue);
     data.set(3, 255);
-    return new RtxTexture(RtxGpu.texture(1, 1, Gl.RGBA8, data), 1, 1);
+    var result:RtxTexture = null;
+    RtxGpu.apart(function() result = new RtxTexture(RtxGpu.texture(1, 1, Gl.RGBA8, data), 1, 1));
+    return result;
   }
 
   public function changed():Void
@@ -180,7 +189,8 @@ class RtxTexture
 
   public function dispose():Void
   {
-    if (!borrowed && texture != null) RtxGpu.gl.deleteTexture(texture);
+    var old:GlTexture = texture;
+    if (!borrowed && old != null) RtxGpu.apart(function() RtxGpu.gl.deleteTexture(old));
     texture = null;
   }
 }

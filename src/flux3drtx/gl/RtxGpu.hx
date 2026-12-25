@@ -48,6 +48,11 @@ class RtxGpu
   public static dynamic function warn(message:String):Void
     trace('[Flux3DRTX] $message');
 
+  /**
+   * Si hay que dejar OpenGL como estaba después de dibujar (cuando el juego también dibuja, como con Flixel).
+   */
+  public static var save2D:Bool = false;
+
   public static function start(context:GlContext):Bool
   {
     if (gl != null) return ready;
@@ -69,6 +74,7 @@ class RtxGpu
       gl.getExtension('EXT_color_buffer_float');
       gl.getExtension('EXT_color_buffer_half_float');
     }
+    if (save2D) save();
     ready = true;
     // ¿Se puede dibujar en una textura con decimales?
     var test:RtxTarget = new RtxTarget(4, 4, [Gl.RGBA16F]);
@@ -77,6 +83,7 @@ class RtxGpu
     if (!floats) floatFormat = Gl.RGBA8;
     canTrace = floats && (es || glsl >= 330);
     clean();
+    restore();
     return true;
   }
 
@@ -95,6 +102,7 @@ class RtxGpu
    */
   public static function save():Void
   {
+    if (saved != null) return;
     var list:Array<Dynamic> = [];
     for (cap in CAPS) list.push(gl.getParameter(cap));
     for (number in NUMBERS) list.push(gl.getParameter(number));
@@ -146,6 +154,29 @@ class RtxGpu
       gl.bindTexture(Gl.TEXTURE_2D, list[at++]);
     }
     gl.activeTexture(active);
+  }
+
+  /**
+   * Hace algo que usa OpenGL afuera del momento de dibujar (crear una textura, borrar algo) sin que el juego lo note.
+   */
+  public static function apart(work:Void->Void):Void
+  {
+    if (!save2D || saved != null || gl == null)
+    {
+      work();
+      return;
+    }
+    save();
+    try
+    {
+      work();
+    }
+    catch (e:Dynamic)
+    {
+      restore();
+      throw e;
+    }
+    restore();
   }
 
   static function vertexArrayInUse():Dynamic

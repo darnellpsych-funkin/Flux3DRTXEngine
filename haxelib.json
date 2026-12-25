@@ -2,11 +2,21 @@
   "name": "flux3drtx",
   "url": "https://github.com/darnellpsych-funkin/Flux3DRTXEngine",
   "license": "EPL-2.0",
-  "tags": ["fnf", "3d", "haxeflixel", "openfl", "textures", "modchart"],
-  "description": "Motor 3D para engines de Friday Night Funkin': texturas ASTC, DDS y más, luces, sombras y reflejos.",
-  "version": "0.1.0",
+  "tags": [
+    "fnf",
+    "3d",
+    "haxeflixel",
+    "openfl",
+    "raytracing",
+    "gltf",
+    "textures"
+  ],
+  "description": "Motor 3D para engines de Friday Night Funkin': luces, sombras, reflejos y rayos, modelos glTF y OBJ, y texturas ASTC, DDS y más.",
+  "version": "0.2.0",
   "classPath": "src",
-  "releasenote": "Lectores de texturas.",
-  "contributors": ["joaquinalonso"],
+  "releasenote": "El motor: escenas, modelos y funciones para los scripts.",
+  "contributors": [
+    "joaquinalonso"
+  ],
   "dependencies": {}
 }

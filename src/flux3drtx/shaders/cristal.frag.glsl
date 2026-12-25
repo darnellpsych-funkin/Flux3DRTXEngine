@@ -9,13 +9,14 @@ uniform vec4 uNieblaDatos;
 uniform vec4 uCorte;     // en el espejo, de que lado del plano se dibuja
 uniform float uCuadro;
 uniform float uMezcla;    // 0: no es transparente, 1: se mezcla, 2: suma
+uniform float uBorde;     // lo menos transparente que esto ya se dibujo
 salida 0 oColor;
 
 void main()
 {
 	if (uCorte.w < 1e8 && dot(vLugar, uCorte.xyz) + uCorte.w < 0.0) discard;
 	vec4 color = colorDeAca();
-	if (color.a < max(uMaterial.z, 0.002)) discard;
+	if (color.a < max(uMaterial.z, 0.002) || color.a >= uBorde) discard;
 	vec3 mirada = vLugar - uOjo;
 	float lejos = length(mirada);
 	mirada /= lejos;
