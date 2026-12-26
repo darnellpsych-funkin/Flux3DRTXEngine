@@ -12,9 +12,9 @@
     "textures"
   ],
   "description": "Motor 3D para engines de Friday Night Funkin': luces, sombras, reflejos y rayos, modelos glTF y OBJ, y texturas ASTC, DDS y más.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "classPath": "src",
-  "releasenote": "El motor: escenas, modelos y funciones para los scripts.",
+  "releasenote": "Las notas de la canción en 3D, con los modcharts de FunkinModchart.",
   "contributors": [
     "joaquinalonso"
   ],

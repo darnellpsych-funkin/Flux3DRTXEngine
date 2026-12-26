@@ -16,7 +16,8 @@ se agrega a un engine y sus mods pueden usarla.
 | Modelos: glTF, OBJ, STL, PLY y MD2, con huesos y animaciones | Lista |
 | Texturas: ASTC, DDS, KTX, PVR, TGA, PSD, HDR... | Lista |
 | Funciones para los scripts de los mods | Lista |
-| Notas en 3D y modcharts | Falta |
+| Las notas de la canción en 3D | Lista |
+| Modcharts en 3D | Los de FunkinModchart y Modcharting Tools, listos. Los de otras librerías, faltan |
 
 ## Las calidades
 
@@ -84,6 +85,39 @@ mira para el lado de las `z` negativas y los ángulos van en grados.
 | `setRTXMorph(modelo, forma, cuánto)` | Las formas de la cara o del cuerpo (`shape keys` de Blender) |
 | `removeRTXObject(objeto)` | Lo saca de la escena |
 
+## Las notas en 3D
+
+![Notas en 3D: a la izquierda, movidas por un modchart](docs/notas.jpg)
+
+```lua
+function onCreatePost()
+	makeRTXNotes('notas', {style = 'arrows'})
+end
+```
+
+Las dibuja en el lugar de las de siempre. El juego las sigue moviendo igual, así que las teclas, los puntos, las notas especiales y los scripts
+no cambian. Los receptores se hunden al apretarlos y alumbran al acertar, y salen chispas en vez de los `splashes`.
+
+| Opción | Para qué |
+|---|---|
+| `style` | `'arrows'`: flechas en 3D. `'skin'`: los dibujos de las notas (de la skin del jugador o del mod), recortados en 3D. `'model'`: modelos tuyos |
+| `model`, `receptorModel` | Los modelos, de la carpeta `models/`. Tienen que apuntar para arriba. Se pintan con el color de cada nota, salvo con `tint = false` |
+| `quality` | `low`, `medium` o `high`. Sin nada, la que eligió el jugador |
+| `thickness` | Cuán gruesas son. 1 es lo normal |
+| `depth` | A cuántos píxeles están los ojos. Son 1000; con menos se nota más la profundidad |
+| `sparks`, `lamps` | Las chispas y la luz de los receptores (`true` o `false`) |
+| `opponentSparks` | Cuántas chispas hace el oponente, de 0 a 1 |
+| `keep2D` | Muestra también las notas de siempre |
+
+`setRTXNotes(nombre, {opciones})` las cambia en el medio de la canción, y `removeRTXNotes(nombre)` vuelve a las de siempre. Todas juntas también se
+mueven y se giran: `setRTXAngle('notas', -35, 0, 0)` las acuesta como una pista.
+
+**Los modcharts las mueven**, con la profundidad y los giros de verdad:
+
+- Los de FunkinModchart (de TheoDev), y los de Modcharting Tools en los engines que los pasan por ahí, como Flux. Con más de un `playfield`
+  también.
+- Los que mueven las notas del juego desde un script (`noteTweenX`, `setPropertyFromGroup`...): en 3D quedan donde el juego las pone.
+
 ## Con sus clases
 
 ```haxe
@@ -133,6 +167,11 @@ RtxAssets.readFile = path -> {                                      // 'models/c
 3. Darles las funciones a los scripts: `for (name => func in RtxFunctions.functions())`, con `Lua_helper.add_callback(lua, name, func)` en Lua y
    `set(name, func)` en HScript.
 
+Las notas en 3D no necesitan nada más en los engines que salieron de Psych: `RtxPsychNotes` busca sus clases por el nombre. Si tiene FunkinModchart,
+se compila con `-D flux3drtx_funkinmodchart`. En un engine con más de cuatro teclas, `RtxPsychNotes.directionOf` dice para dónde apunta cada una. Para
+un engine distinto se hace otro `RtxNoteReader` (le pasa a `RtxNoteField` dónde está cada nota) y se conecta en `RtxFunctions.makeReader` y
+`RtxFunctions.addNotes`; para otra librería de modcharts, un `RtxNotePath`.
+
 Ya viene conectado en [Flux Engine](https://github.com/darnellpsych-funkin/FNF-FluxEngine), que es donde se probó.
 
 ## Texturas
@@ -171,6 +210,8 @@ Los `.jpg` y `.webp` los lee el juego (Lime), como siempre.
 - Las sombras de las lámparas son solo con los rayos. Sin ellos, hace sombra el sol.
 - Los rayos ven hasta cuatro dibujos en 2D (los personajes) y no ven las cosas transparentes.
 - Los personajes con atlas de Adobe Animate todavía no se pueden poner en una escena.
+- Las notas en 3D van en el HUD y se dibujan sin rayos. Con las clases se pueden poner adentro de una escena (`RtxNoteField` es un grupo como
+  cualquier otro), pero con las funciones de los scripts todavía no.
 - No lee `.fbx` ni `.dae`: con Blender se pasan a `.glb`.
 
 ## Cómo se probó
@@ -182,6 +223,10 @@ Los `.jpg` y `.webp` los lee el juego (Lime), como siempre.
 - `tests/revisar_shaders.py` compila todos los shaders como los pide cada placa: GLSL 1.30, 3.30 y ES 3.00.
 - `tests/pagina` es el motor solo en una página, sin ningún engine, y `dibujar.js` guarda lo que se ve. Las imágenes de arriba salen de ahí. Los
   modelos se probaron con los de ejemplo de Khronos (animaciones, formas, relieve, datos dispersos) y con otros hechos para la prueba.
+- Las notas en 3D se probaron en Flux Engine: con skins de colores, con una pixel, para arriba y para abajo, con siete teclas, con notas que hacen
+  daño y con dos `playfields`. Con 19 modificadores de FunkinModchart, las cuatro puntas de cada nota quedan a menos de medio píxel de donde las
+  pone la librería. Con varios giros a la vez en las notas que están muy cerca de los ojos se separan hasta 48, porque la librería calcula la
+  perspectiva de una forma aproximada.
 
 ## Licencia y créditos
 

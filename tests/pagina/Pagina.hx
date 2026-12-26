@@ -5,6 +5,10 @@ import flux3drtx.model.RtxMaterial;
 import flux3drtx.model.RtxMesh;
 import flux3drtx.model.RtxShapes;
 import flux3drtx.model.RtxTexture;
+import flux3drtx.notes.RtxCutout;
+import flux3drtx.notes.RtxNoteField;
+import flux3drtx.notes.RtxNoteLook;
+import flux3drtx.notes.RtxNotePlace;
 import flux3drtx.render.RtxQuality;
 import flux3drtx.render.RtxRenderer;
 import flux3drtx.scene.RtxActor;
@@ -102,6 +106,7 @@ class Pagina
     js.Syntax.code('window.dibujar = {0}', draw);
     js.Syntax.code('window.avisos = {0}', messages);
     js.Syntax.code('window.modelo = {0}', setModel);
+    js.Syntax.code('window.dibujo = {0}', function(name:String, data:js.lib.ArrayBuffer) drawings.set(name, RtxTextures.read(Bytes.ofData(data), name + '.png')));
     RtxTextures.others = function(data) return pictures.get(key(data));
     js.Browser.document.title = 'listo';
   }
@@ -122,14 +127,17 @@ class Pagina
         case 'cuarto': room();
         case 'escenario': stage();
         case 'formas': shapes();
+        case 'notas': notes();
+        case 'golpe': strike();
         case 'modelo': show();
         default: throw 'No hay una escena "$name"';
       }
       if (renderer != null) renderer.forget();
     }
-    if (renderer == null) renderer = new RtxRenderer(RtxQuality.named(quality));
+    var chosen:RtxQuality = name == 'notas' || name == 'golpe' ? RtxQuality.forNotes(quality) : RtxQuality.named(quality);
+    if (renderer == null) renderer = new RtxRenderer(chosen);
     else
-      renderer.setQuality(RtxQuality.named(quality));
+      renderer.setQuality(chosen);
     if (options != null)
     {
       for (key in Reflect.fields(options))
@@ -137,6 +145,7 @@ class Pagina
         var value:Dynamic = Reflect.field(options, key);
         if (Reflect.hasField(renderer.quality, key)) Reflect.setField(renderer.quality, key, value);
         else if (key == 'transparent') world.transparent = value;
+        else if (key == 'field') for (f in Reflect.fields(value)) Reflect.setField(field, f, Reflect.field(value, f));
         else if (key == 'play') actor.play(value, true, 1, 0);
         else if (key == 'shape') actor.setShape(value[0], value[1]);
         else if (key == 'turn') actor.angleY = value;
@@ -383,6 +392,148 @@ class Pagina
     world.camera.setPosition(0, 3, 6.5);
     world.camera.fov = 45;
     world.camera.lookAt(0, 0.3, -0.7);
+  }
+
+  static var field:RtxNoteField;
+  static var drawings:Map<String, RtxImage> = new Map();
+
+  /**
+   * Las notas en 3D, con los lugares de una partida de verdad (1280x720).
+   */
+  static function notes():Void
+  {
+    world.transparent = true;
+    world.sky.setColors(0xE8EEFF, 0xFFFFFF, 0x6A7086, 0.5);
+    world.sun.power = 1.15;
+    world.sun.height = 48;
+    world.sun.side = -38;
+    world.look.glow = 0.55;
+    world.look.glowFrom = 1.2;
+    world.camera.setPosition(0, 0, 10);
+    world.camera.fov = 2 * Math.atan(3.6 / 10) * 180 / Math.PI;
+    field = world.add(new RtxNoteField());
+    var body:Array<Int> = [0xC24B99, 0x00FFFF, 0x12FA05, 0xF9393F];
+    var dark:Array<Int> = [0x3C1F56, 0x1542B7, 0x0A4447, 0x651038];
+    var looks:Array<RtxNoteLook> = [for (i in 0...4) RtxNoteLook.shaped('arrow', RtxNoteLook.TURNS[i], body[i], 0xFFFFFF, dark[i])];
+    if (drawings.exists('nota0'))
+    {
+      looks = [
+        for (i in 0...4)
+        {
+          var note:RtxImage = RtxCutout.paint(drawings.get('nota$i'), body[i], 0xFFFFFF, dark[i]);
+          RtxNoteLook.drawn(note, drawings.get('receptor$i'), note.height * 0.7, false, [body[i], 0xFFFFFF, dark[i]]);
+        }
+      ];
+    }
+    var place:RtxNotePlace = new RtxNotePlace();
+    var last:Float = 0;
+    move = function(time) {
+      field.begin();
+      var elapsed:Float = time - last;
+      last = time;
+      for (player in 0...2)
+      {
+        for (lane in 0...4)
+        {
+          var x:Float = (player == 0 ? 92 : 732) + 112 * lane + 56;
+          var hitNow:Bool = player == 1 && lane == 2;
+          field.receptor(looks[lane], place.reset(x, 106), player == 1 && lane == 1 ? 1 : 0, hitNow ? 0.8 : 0);
+          for (k in 0...4)
+          {
+            var y:Float = 106 + ((k * 170 + lane * 90 + player * 40) + 1200 - time * 300) % 700;
+            place.reset(x, y);
+            if (player == 0)
+            {
+              // como con un modchart
+              place.x += Math.cos(time + lane * 0.2 + y / 72) * 56;
+              place.z = Math.sin(y / 60) * 60;
+              place.angleY = y * 0.6;
+              if (lane == 0) place.angleX = y * 0.8;
+              if (lane == 3) place.alpha = 0.45;
+              if (lane == 2) place.glow = Math.max(0, (y - 300) / 300);
+            }
+            field.note(looks[lane], place);
+          }
+          if (lane == 1 || lane == 3)
+          {
+            var path:Array<RtxNotePlace> = [];
+            for (k in 0...16)
+            {
+              var y:Float = 280 + k * 14;
+              var p:RtxNotePlace = new RtxNotePlace().reset(x, y);
+              if (player == 0) p.x += Math.cos(time + lane * 0.2 + y / 72) * 56;
+              if (player == 0 && lane == 3) p.alpha = 0.45;
+              path.push(p);
+            }
+            field.hold(looks[lane], path, path.length, 38, player == 1 && lane == 3 ? 1 : 0);
+          }
+          if (hitNow && Math.floor(time * 3) != Math.floor((time - elapsed) * 3)) field.hit(looks[lane], place.reset(x, 106), 1);
+        }
+      }
+      field.end(elapsed);
+    };
+  }
+
+  static function noteLight():Void
+  {
+    world.transparent = true;
+    world.sky.setColors(0xE8EEFF, 0xFFFFFF, 0x6A7086, 0.5);
+    world.sun.power = 1.15;
+    world.sun.height = 48;
+    world.sun.side = -38;
+    world.look.glow = 0.55;
+    world.look.glowFrom = 1.2;
+    world.camera.setPosition(0, 0, 10);
+    world.camera.fov = 2 * Math.atan(3.6 / 10) * 180 / Math.PI;
+  }
+
+  /**
+   * Una nota acertada, cada vez un poco más tarde (de izquierda a derecha): 0, 40, 100, 180 y 300 milisegundos.
+   */
+  static function strike():Void
+  {
+    noteLight();
+    field = world.add(new RtxNoteField());
+    var fields:Array<RtxNoteField> = [field];
+    var colors:Array<Int> = [0x12FA05, 0xC24B99, 0x00FFFF, 0xF9393F];
+    var dark:Array<Int> = [0x0A4447, 0x3C1F56, 0x1542B7, 0x651038];
+    var place:RtxNotePlace = new RtxNotePlace();
+    move = function(_) {
+      for (old in fields) world.remove(old);
+      fields = [];
+      for (row in 0...4)
+      {
+        var look:RtxNoteLook = RtxNoteLook.shaped('arrow', RtxNoteLook.TURNS[[2, 0, 1, 3][row]], colors[row], 0xFFFFFF, dark[row]);
+        var late:Array<Float> = [0, 0.04, 0.1, 0.18, 0.3];
+        for (i in 0...5)
+        {
+          var made:RtxNoteField = world.add(new RtxNoteField());
+          fields.push(made);
+          var lit:Float = 1;
+          var time:Float = 0;
+          var held:Bool = row == 3;
+          var first:Bool = true;
+          while (first || time < late[i] - 0.001)
+          {
+            made.begin();
+            place.reset(140 + i * 240, 100 + row * 170);
+            if (first) made.hit(look, place, row == 2 ? 0.45 : 1);
+            if (held) made.grind(look, place, 0.02);
+            made.receptor(look, place, held ? 1 : 0, lit);
+            if (held)
+            {
+              var path:Array<RtxNotePlace> = [for (k in 0...8) new RtxNotePlace().reset(place.x + k * 20, place.y)];
+              made.hold(look, path, 8, 38, 1);
+            }
+            var floor:Float = held ? 0.55 : 0.25;
+            lit += (floor - lit) * Math.min(1, 0.02 * 7);
+            made.end(first ? 0 : 0.02);
+            if (!first) time += 0.02;
+            first = false;
+          }
+        }
+      }
+    };
   }
 
   static function stage():Void

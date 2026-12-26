@@ -1,5 +1,5 @@
 // Dibuja una escena de prueba en Chrome y la guarda en un PNG.
-// Con MODELO=archivo.glb, la escena "modelo" lo muestra.
+// Con MODELO=archivo.glb, la escena "modelo" lo muestra. Con DIBUJOS=carpeta, la escena "notas" usa esas imágenes (nota0.png... receptor0.png...).
 // Uso: node dibujar.js CARPETA_DE_LA_PAGINA SALIDA.png ESCENA CALIDAD [CUADROS] [ANCHO] [ALTO] [TIEMPO] [PASO] [OPCIONES_JSON]
 const fs = require('fs');
 const http = require('http');
@@ -46,6 +46,9 @@ function png(width, height, rgba) {
   await page.waitForFunction(() => document.title === 'listo', null, { timeout: 60000 });
   const w = +(width || 640), h = +(height || 360);
   if (process.env.MODELO) await page.evaluate(a => window.cargar(...a), [path.basename(process.env.MODELO), fs.readdirSync(path.dirname(process.env.MODELO))]);
+  if (process.env.DIBUJOS) for (const file of fs.readdirSync(process.env.DIBUJOS).filter(f => f.endsWith('.png'))) {
+    await page.evaluate(a => window.dibujo(a[0], Uint8Array.from(atob(a[1]), c => c.charCodeAt(0)).buffer), [file.slice(0, -4), fs.readFileSync(path.join(process.env.DIBUJOS, file)).toString('base64')]);
+  }
   const r = await page.evaluate(a => window.dibujar(...a), [scene, quality, +(frames || 1), w, h, +(time || 0), +(step || 0), options ? JSON.parse(options) : null]);
   if (r) {
     fs.writeFileSync(out, png(w, h, Buffer.from(r.imagen, 'base64')));
