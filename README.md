@@ -8,7 +8,7 @@ se agrega a un engine y sus mods pueden usarla.
 
 ![Un cuarto con la luz calculada con rayos](docs/cuarto.jpg)
 
-![Un escenario con flechas de neón, piso mojado y personajes en 2D](docs/escenario.jpg)
+
 
 | Parte | Estado |
 |---|---|
