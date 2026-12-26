@@ -1,6 +1,6 @@
 # Flux3DRTXEngine
 
-> fluxengien ya llego a un nivel alto de querer ser el mejor engine pero bueno aqui otro repo esta vez para texturas y muchas cosas que
+> fluxengine ya llego a un nivel alto de querer ser el mejor engine pero bueno aqui otro repo esta vez para texturas y muchas cosas que
 > posiblemente usaras para tu engine dame los creditos by joaquinalonso
 
 Un motor 3D para engines de **Friday Night Funkin'** (los hechos con HaxeFlixel: Psych, P-Slice, V-Slice, Codename, Flux...). Es una librería:
