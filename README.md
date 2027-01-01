@@ -133,7 +133,7 @@ RtxAssets.readFile = path -> {                                      // 'models/c
 3. Darles las funciones a los scripts: `for (name => func in RtxFunctions.functions())`, con `Lua_helper.add_callback(lua, name, func)` en Lua y
    `set(name, func)` en HScript.
 
-Ya viene conectado en [Flux Engine](https://github.com/darnellpsych-funkin/FNF-FluxEngine), que es donde se probó.
+Ya viene conectado en [SKEngine](https://github.com/darnellpsych-funkin/FNF-SKEngine), que es donde se probó.
 
 ## Texturas
 
